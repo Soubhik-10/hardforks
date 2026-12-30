@@ -65,6 +65,8 @@ hardfork!(
         Bpo5,
         /// Amsterdam: <https://eips.ethereum.org/EIPS/eip-7773>
         Amsterdam,
+        /// Heze: experimental activation of EIP-8483.
+        Heze,
         /// Bogota: <https://eips.ethereum.org/EIPS/eip-8081>
         Bogota
     }
@@ -798,6 +800,11 @@ pub trait EthereumHardforks {
         self.is_ethereum_fork_active_at_timestamp(EthereumHardfork::Amsterdam, timestamp)
     }
 
+    /// Checks whether the experimental Heze fork is active at the given timestamp.
+    fn is_heze_active_at_timestamp(&self, timestamp: u64) -> bool {
+        self.is_ethereum_fork_active_at_timestamp(EthereumHardfork::Heze, timestamp)
+    }
+
     /// Convenience method to check if [`EthereumHardfork::Bogota`] is active at a given
     /// timestamp.
     fn is_bogota_active_at_timestamp(&self, timestamp: u64) -> bool {
@@ -914,6 +921,9 @@ mod tests {
             "bpo3",
             "bPo4",
             "bpO5",
+            "Amsterdam",
+            "HeZe",
+            "Bogota",
         ];
         let expected_hardforks = [
             EthereumHardfork::Frontier,
@@ -940,12 +950,23 @@ mod tests {
             EthereumHardfork::Bpo3,
             EthereumHardfork::Bpo4,
             EthereumHardfork::Bpo5,
+            EthereumHardfork::Amsterdam,
+            EthereumHardfork::Heze,
+            EthereumHardfork::Bogota,
         ];
 
         let hardforks: Vec<EthereumHardfork> =
             hardfork_str.iter().map(|h| EthereumHardfork::from_str(h).unwrap()).collect();
 
         assert_eq!(hardforks, expected_hardforks);
+        assert!(EthereumHardfork::Amsterdam < EthereumHardfork::Heze);
+        assert!(EthereumHardfork::Heze < EthereumHardfork::Bogota);
+        let forks =
+            EthereumChainHardforks::new([(EthereumHardfork::Heze, ForkCondition::Timestamp(10))]);
+        assert!(!forks.is_heze_active_at_timestamp(9));
+        assert!(forks.is_heze_active_at_timestamp(10));
+        assert!(forks.is_heze_active_at_timestamp(11));
+        assert!(!EthereumChainHardforks::mainnet().is_heze_active_at_timestamp(u64::MAX));
     }
 
     #[test]
